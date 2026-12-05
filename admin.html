@@ -1,73 +1,107 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 
 <head>
-<meta charset="UTF-8">
-<title>Administrador</title>
+  <meta charset="UTF-8">
+  <title>Administrador - Ruleta con Probabilidades</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 30px auto; padding: 15px; }
+    .fila { display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center; }
+    input[type="number"] { width: 70px; padding: 5px; }
+    button { padding: 10px 15px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 15px; }
+  </style>
 </head>
 
 <body>
 
-<h1>Panel Administrador</h1>
+  <h1>Panel Administrador</h1>
+  <p>Ajusta el peso/probabilidad de cada opción:</p>
 
-<button onclick="sortear()">
-🎲 Iniciar Sorteo
-</button>
+  <!-- Aquí se dibujarán los participantes con sus cajas de probabilidad -->
+  <div id="lista-participantes"></div>
 
-<script type="module">
+  <button onclick="sortear()">
+    🎲 Iniciar Sorteo
+  </button>
 
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
 
-import {
-getFirestore,
-doc,
-updateDoc
-}
-from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+    const firebaseConfig = {
+      apiKey: "AIzaSyDDA56p44wW_kWFP9qC1iF-qLHImhJ68hw",
+      authDomain: "pasanaco-b416e.firebaseapp.com",
+      projectId: "pasanaco-b416e",
+      storageBucket: "pasanaco-b416e.firebasestorage.app",
+      messagingSenderId: "934737854131",
+      appId: "1:934737854131:web:5691feff6bcdf3313f3ac6"
+    };
 
-const firebaseConfig = {
-apiKey: "AIzaSyDDA56p44wW_kWFP9qC1iF-qLHImhJ68hw",
-authDomain: "pasanaco-b416e.firebaseapp.com",
-projectId: "pasanaco-b416e",
-storageBucket: "pasanaco-b416e.firebasestorage.app",
-messagingSenderId: "934737854131",
-appId: "1:934737854131:web:5691feff6bcdf3313f3ac6"
-};
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+    // 1. Lista inicial con pesos (puedes usar porcentajes o cualquier número relativo)
+    const participantes = [
+      { nombre: "Santiago", peso: 50 },
+      { nombre: "Jugador 2", peso: 25 },
+      { nombre: "Jugador 3", peso: 15 },
+      { nombre: "Jugador 4", peso: 10 }
+    ];
 
-const participantes = [
-"Santiago",
-"Jugador 2",
-"Jugador 3",
-"Jugador 4"
-];
+    // 2. Renderizar los inputs en pantalla para editar probabilidades fácilmente
+    const contenedor = document.getElementById("lista-participantes");
+    participantes.forEach((p, index) => {
+      contenedor.innerHTML += `
+        <div class="fila">
+          <label>${p.nombre}</label>
+          <input type="number" id="peso-${index}" value="${p.peso}" min="0">
+        </div>
+      `;
+    });
 
-window.sortear = async function(){
+    // 3. Función matemática para elegir según el peso
+    function elegirConProbabilidad(lista) {
+      const pesoTotal = lista.reduce((suma, item) => suma + item.peso, 0);
+      if (pesoTotal <= 0) return null;
 
-const ganador =
-participantes[
-Math.floor(
-Math.random()*participantes.length
-)
-];
+      let aleatorio = Math.random() * pesoTotal;
+      for (const item of lista) {
+        if (aleatorio < item.peso) {
+          return item.nombre;
+        }
+        aleatorio -= item.peso;
+      }
+      return lista[lista.length - 1].nombre;
+    }
 
-await updateDoc(
-doc(db,"Sorteo","Resultado"),
-{
-Ganador: ganador,
-fecha: new Date().toLocaleString()
-}
-);
+    // 4. Función principal conectada a Firebase
+    window.sortear = async function () {
+      // Actualizar pesos desde lo que escribiste en los inputs
+      participantes.forEach((p, index) => {
+        const valorInput = Number(document.getElementById(`peso-${index}`).value);
+        p.peso = isNaN(valorInput) || valorInput < 0 ? 0 : valorInput;
+      });
 
-alert("Ganó: " + ganador);
+      const ganador = elegirConProbabilidad(participantes);
 
-}
+      if (!ganador) {
+        alert("La suma de probabilidades debe ser mayor a 0.");
+        return;
+      }
 
-</script>
+      // Usamos setDoc con { merge: true } para evitar errores si el documento aún no existe en Firestore
+      await setDoc(
+        doc(db, "Sorteo", "Resultado"),
+        {
+          Ganador: ganador,
+          fecha: new Date().toLocaleString()
+        },
+        { merge: true }
+      );
+
+      alert("Ganó: " + ganador);
+    };
+  </script>
 
 </body>
-
 </html>
