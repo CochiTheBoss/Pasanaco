@@ -61,12 +61,12 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
-    import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+    import { initializeApp } from "https://gstatic.com";
+    import { getFirestore, doc, onSnapshot } from "https://gstatic.com";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDDA56p44wW_kWFP9qC1iF-qLHImhJ68hw",
-      authDomain: "pasanaco-b416e.firebaseapp.com",
+      authDomain: "https://firebaseapp.com",
       projectId: "pasanaco-b416e",
       storageBucket: "pasanaco-b416e.firebasestorage.app",
       messagingSenderId: "934737854131",
@@ -161,7 +161,6 @@
       requestAnimationFrame(frame);
     }
 
-    // Escuchar cambios en tiempo real desde Firebase
     onSnapshot(docRef, (snap) => {
       if (!snap.exists()) return;
       const datos = snap.data();
@@ -172,10 +171,8 @@
         dibujarRuleta();
       }
 
-      // Si el administrador inició un nuevo giro, animar la ruleta
       if (datos.estado === "girando" && datos.giroId && datos.giroId !== ultimoGiroId) {
         if (ultimoGiroId === null) {
-          // Si el espectador acaba de entrar a la página, posicionar directamente en el resultado
           ultimoGiroId = datos.giroId;
           anguloActual = datos.anguloDestino || 0;
           dibujarRuleta();
