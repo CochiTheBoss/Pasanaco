@@ -1,109 +1,229 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
   <meta charset="UTF-8">
-  <title>Administrador - Ruleta con Probabilidades</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Administrador - Ruleta Didáctica</title>
   <style>
-    body { font-family: sans-serif; max-width: 400px; margin: 30px auto; padding: 15px; }
-    .fila { display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center; }
-    input[type="number"] { width: 70px; padding: 5px; }
-    button { padding: 10px 15px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 15px; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #12151e; color: #fff; display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Pantalla de Login */
+    #login-overlay {
+      position: fixed; inset: 0; background: #0b0d13; z-index: 9999;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .login-card {
+      background: #1c202e; padding: 35px; border-radius: 16px; border: 1px solid #2d3348;
+      width: 100%; max-width: 360px; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+    }
+    .login-card h2 { margin-top: 0; color: #60a5fa; }
+    .login-card input {
+      width: 100%; padding: 12px; margin: 15px 0; border-radius: 8px;
+      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 1rem; text-align: center;
+    }
+    .login-card button {
+      width: 100%; padding: 12px; background: #3b82f6; color: #fff; border: none;
+      border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer;
+    }
+    .login-error { color: #ef4444; font-size: 0.9rem; margin-top: 10px; display: none; }
+
+    /* Panel Principal */
+    #panel-app { display: none; flex-direction: column; min-height: 100vh; }
+    header { background: #1c202e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2d3348; }
+    header h1 { margin: 0; font-size: 1.3rem; color: #60a5fa; }
+    .contenedor { display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; padding: 30px; max-width: 1300px; margin: auto; width: 100%; align-items: center; }
+    .zona-ruleta { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ruleta-wrapper { position: relative; width: 440px; height: 440px; max-width: 90vw; max-height: 90vw; }
+    canvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+    .puntero {
+      position: absolute; right: -18px; top: 50%; transform: translateY(-50%);
+      width: 0; height: 0; border-top: 18px solid transparent; border-bottom: 18px solid transparent;
+      border-right: 34px solid #ffffff; filter: drop-shadow(-3px 0 4px rgba(0,0,0,0.5)); z-index: 10;
+    }
+    .btn-girar {
+      margin-top: 25px; padding: 15px 40px; font-size: 1.2rem; font-weight: bold;
+      background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none;
+      border-radius: 50px; cursor: pointer; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+    }
+    .btn-girar:disabled { background: #475569; cursor: not-allowed; }
+    .panel-control { background: #1c202e; padding: 25px; border-radius: 16px; border: 1px solid #2d3348; }
+    .agregar-box { display: flex; gap: 10px; margin-bottom: 20px; }
+    input[type="text"], input[type="number"] { background: #0f172a; border: 1px solid #334155; color: white; padding: 10px; border-radius: 8px; }
+    input[type="text"] { flex: 1; }
+    input[type="number"] { width: 85px; text-align: center; }
+    .btn-add { background: #10b981; color: white; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .lista-items { max-height: 350px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .item-row { display: flex; align-items: center; gap: 10px; background: #262b3d; padding: 10px; border-radius: 8px; }
+    .color-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+    .btn-del { background: #ef4444; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+    .resultado-banner { margin-top: 15px; padding: 12px; background: #0f172a; border-radius: 8px; text-align: center; font-size: 1.1rem; color: #34d399; }
+    @media (max-width: 850px) { .contenedor { grid-template-columns: 1fr; } }
   </style>
 </head>
-
 <body>
 
-  <h1>Panel Administrador</h1>
-  <p>Ajusta el peso/probabilidad de cada opción:</p>
+  <!-- PANTALLA DE CONTRASEÑA -->
+  <div id="login-overlay">
+    <div class="login-card">
+      <h2>🔒 Acceso Administrador</h2>
+      <p style="color:#94a3b8; font-size:0.95rem;">Ingresa tu clave para controlar la ruleta</p>
+      <input type="password" id="input-clave" placeholder="Contraseña">
+      <button id="btn-ingresar">Entrar</button>
+      <div id="login-error" class="login-error">Contraseña incorrecta</div>
+    </div>
+  </div>
 
-  <!-- Aquí se dibujarán los participantes con sus cajas de probabilidad -->
-  <div id="lista-participantes"></div>
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="panel-app">
+    <header>
+      <h1>⚙️ Panel Administrador</h1>
+      <span id="estado-conexion" style="font-size: 0.9rem; color: #94a3b8;">Iniciando...</span>
+    </header>
 
-  <button onclick="sortear()">
-    🎲 Iniciar Sorteo
-  </button>
+    <div class="contenedor">
+      <div class="zona-ruleta">
+        <div class="ruleta-wrapper">
+          <div class="puntero"></div>
+          <canvas id="canvas" width="500" height="500"></canvas>
+        </div>
+        <button id="btn-girar" class="btn-girar">🎲 GIRAR RULETA</button>
+        <div id="resultado-actual" class="resultado-banner">Listo para girar</div>
+      </div>
+
+      <div class="panel-control">
+        <h3 style="margin-top:0;">Componentes y Probabilidad (Peso)</h3>
+        <div class="agregar-box">
+          <input type="text" id="nuevo-texto" placeholder="Ej: Resistencia 220Ω o Harina...">
+          <input type="number" id="nuevo-peso" value="20" min="1" title="Peso / Probabilidad">
+          <button id="btn-add" class="btn-add">+ Añadir</button>
+        </div>
+        <div id="lista-items" class="lista-items"></div>
+      </div>
+    </div>
+  </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
-    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+    import { initializeApp } from "https://gstatic.com";
+    import { getFirestore, doc, setDoc, getDoc } from "https://gstatic.com";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDDA56p44wW_kWFP9qC1iF-qLHImhJ68hw",
-      authDomain: "pasanaco-b416e.firebaseapp.com",
-      projectId: "pasanaco-b416e",
-      storageBucket: "pasanaco-b416e.firebasestorage.app",
-      messagingSenderId: "934737854131",
-      appId: "1:934737854131:web:5691feff6bcdf3313f3ac6"
-    };
+    // ==========================================
+    // CAMBIA AQUÍ TU CONTRASEÑA DE ADMINISTRADOR
+    const CLAVE_ADMIN = "admin1234";
+    // ==========================================
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    // 1. Lista inicial con pesos (puedes usar porcentajes o cualquier número relativo)
-    const participantes = [
-      { nombre: "Santiago", peso: 0 },
-      { nombre: "Jugador 2", peso: 0 },
-      { nombre: "Jugador 3", peso: 100 },
-      { nombre: "Jugador 4", peso: 0 },
-      { nombre: "Jugador 5", peso: 0 },
-      { nombre: "Jugador 6", peso: 0 }
-    ];
-
-    // 2. Renderizar los inputs en pantalla para editar probabilidades fácilmente
-    const contenedor = document.getElementById("lista-participantes");
-    participantes.forEach((p, index) => {
-      contenedor.innerHTML += `
-        <div class="fila">
-          <label>${p.nombre}</label>
-          <input type="number" id="peso-${index}" value="${p.peso}" min="0">
-        </div>
-      `;
-    });
-
-    // 3. Función matemática para elegir según el peso
-    function elegirConProbabilidad(lista) {
-      const pesoTotal = lista.reduce((suma, item) => suma + item.peso, 0);
-      if (pesoTotal <= 0) return null;
-
-      let aleatorio = Math.random() * pesoTotal;
-      for (const item of lista) {
-        if (aleatorio < item.peso) {
-          return item.nombre;
-        }
-        aleatorio -= item.peso;
+    function verificarAcceso() {
+      const claveIngresada = document.getElementById("input-clave").value;
+      if (claveIngresada === CLAVE_ADMIN) {
+        sessionStorage.setItem("ruleta_auth", "ok");
+        document.getElementById("login-overlay").style.display = "none";
+        document.getElementById("panel-app").style.display = "flex";
+        dibujarRuleta();
+      } else {
+        document.getElementById("login-error").style.display = "block";
       }
-      return lista[lista.length - 1].nombre;
     }
 
-    // 4. Función principal conectada a Firebase
-    window.sortear = async function () {
-      // Actualizar pesos desde lo que escribiste en los inputs
-      participantes.forEach((p, index) => {
-        const valorInput = Number(document.getElementById(`peso-${index}`).value);
-        p.peso = isNaN(valorInput) || valorInput < 0 ? 0 : valorInput;
+    if (sessionStorage.getItem("ruleta_auth") === "ok") {
+      document.getElementById("login-overlay").style.display = "none";
+      document.getElementById("panel-app").style.display = "flex";
+    }
+
+    document.getElementById("btn-ingresar").onclick = verificarAcceso;
+    document.getElementById("input-clave").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") verificarAcceso();
+    });
+
+    // LÓGICA DE LA RULETA
+    const PALETA = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316"];
+    let items = [
+      { texto: "Componente A", peso: 50, color: PALETA[0] },
+      { texto: "Componente B", peso: 25, color: PALETA[1] },
+      { texto: "Componente C", peso: 15, color: PALETA[2] },
+      { texto: "Componente D", peso: 10, color: PALETA[3] }
+    ];
+
+    let anguloActual = 0;
+    let girando = false;
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    function dibujarRuleta() {
+      const total = items.length;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (total === 0) return;
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radio = cx - 10;
+      const arco = (2 * Math.PI) / total;
+
+      items.forEach((item, i) => {
+        const inicio = anguloActual + i * arco;
+        const fin = inicio + arco;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radio, inicio, fin);
+        ctx.fillStyle = item.color;
+        ctx.fill();
+        ctx.strokeStyle = "#12151e";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(inicio + arco / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 18px sans-serif";
+        ctx.fillText(item.texto.substring(0, 22), radio - 25, 6);
+        ctx.restore();
       });
 
-      const ganador = elegirConProbabilidad(participantes);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 28, 0, 2 * Math.PI);
+      ctx.fillStyle = "#1c202e";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+    }
 
-      if (!ganador) {
-        alert("La suma de probabilidades debe ser mayor a 0.");
-        return;
-      }
+    function renderizarLista() {
+      const contenedor = document.getElementById("lista-items");
+      contenedor.innerHTML = "";
+      items.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "item-row";
 
-      // Usamos setDoc con { merge: true } para evitar errores si el documento aún no existe en Firestore
-      await setDoc(
-        doc(db, "Sorteo", "Resultado"),
-        {
-          Ganador: ganador,
-          fecha: new Date().toLocaleString()
-        },
-        { merge: true }
-      );
+        const dot = document.createElement("span");
+        dot.className = "color-dot";
+        dot.style.background = item.color;
 
-      alert("Ganó: " + ganador);
-    };
-  </script>
+        const inpTxt = document.createElement("input");
+        inpTxt.type = "text";
+        inpTxt.value = item.texto;
+        inpTxt.onchange = () => { items[idx].texto = inpTxt.value; dibujarRuleta(); sincronizarLista(); };
 
-</body>
-</html>
+        const inpPeso = document.createElement("input");
+        inpPeso.type = "number";
+        inpPeso.value = item.peso;
+        inpPeso.min = 0;
+        inpPeso.onchange = () => { items[idx].peso = Math.max(0, Number(inpPeso.value) || 0); sincronizarLista(); };
+
+        const btnDel = document.createElement("button");
+        btnDel.className = "btn-del";
+        btnDel.innerText = "✕";
+        btnDel.onclick = () => { items.splice(idx, 1); renderizarTodo(); sincronizarLista(); };
+
+        div.append(dot, inpTxt, inpPeso, btnDel);
+        contenedor.appendChild(div);
+      });
+    }
+
+    function renderizarTodo() {
+      renderizarLista();
+      dibujarRuleta();
+    }
+
