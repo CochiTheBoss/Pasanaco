@@ -205,7 +205,7 @@
       const ganador = items[ganadorIndex];
       const arco = (2 * Math.PI) / items.length;
       const centroGanador = ganadorIndex * arco + arco / 2;
-      const vueltas = 5 * 2 * Math.PI;
+      const vueltas = 8 * 2 * Math.PI;
       const anguloDestino = anguloActual + vueltas + (2 * Math.PI - centroGanador);
       const giroId = Date.now().toString();
       ultimoGiroId = giroId;
@@ -213,7 +213,7 @@
       await sincronizarFirebase({ estado: "girando", giroId, anguloDestino, Ganador: ganador.texto });
       // Animación local
       const inicio = anguloActual - vueltas - (2 * Math.PI - centroGanador);
-      const t0 = performance.now(), duracion = 4500;
+      const t0 = performance.now(), duracion = 8000;
       function frame(t) {
         const p = Math.min((t - t0) / duracion, 1);
         const ease = 1 - Math.pow(1 - p, 4);
