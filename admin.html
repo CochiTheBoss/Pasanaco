@@ -61,7 +61,8 @@
           <canvas id="canvas" width="500" height="500"></canvas>
         </div>
         <button type="button" class="btn-girar" id="btn-girar">🎲 GIRAR RULETA</button>
-        <div id="resultado-actual" class="resultado-banner">Listo para girar</div>
+<div id="temporizador-admin" class="resultado-banner" style="display:none; font-size:1.8rem; color:#fbbf24;">⏳ 01:00</div>
+<div id="resultado-actual" class="resultado-banner">Listo para girar</div>
       </div>
       <div class="panel-control">
         <h3 style="margin-top:0;">Componentes y Probabilidad (Peso)</h3>
@@ -194,18 +195,50 @@
     document.getElementById("btn-add").addEventListener("click", agregarItem);
 
     // 4. GIRAR CON PESO
-async function iniciarGiro() {
-  if (girando || items.length === 0) return;
+let intervaloTimerAdmin = null;
+
+async function iniciarTemporizador() {
+  if (girando) return;
   girando = true;
   document.getElementById("btn-girar").disabled = true;
-  document.getElementById("resultado-actual").innerText = "🎡 Girando...";
 
-  const totalPeso = items.reduce((s, it) => s + (Number(it.peso) || 0), 0) || 1;
-  let r = Math.random() * totalPeso, ganadorIndex = 0;
-  for (let i = 0; i < items.length; i++) {
-    r -= Number(items[i].peso) || 0;
-    if (r <= 0) { ganadorIndex = i; break; }
+  const timerInicio = Date.now();
+  const timerDuracion = 60; // 1 minuto
+
+  // Esto es lo que ven los espectadores
+  await sincronizarFirebase({
+    estado: "esperando",
+    timerInicio: timerInicio,
+    timerDuracion: timerDuracion
+  });
+
+  const el = document.getElementById("temporizador-admin");
+  el.style.display = "block";
+  document.getElementById("resultado-actual").innerText = "⏳ Temporizador en marcha...";
+
+  function actualizar() {
+    const quedan = Math.max(0, timerDuracion - Math.floor((Date.now() - timerInicio) / 1000));
+    const min = String(Math.floor(quedan / 60)).padStart(2, "0");
+    const seg = String(quedan % 60).padStart(2, "0");
+    el.innerText = `⏳ ${min}:${seg}`;
+    if (quedan <= 0) {
+      clearInterval(intervaloTimerAdmin);
+      el.style.display = "none";
+      iniciarGiro(); // Cuando termina, gira solo
+    }
   }
+  actualizar();
+  intervaloTimerAdmin = setInterval(actualizar, 500);
+}
+
+// Tu iniciarGiro de antes, pero sin el "girando = true" del inicio
+// porque ya lo puso iniciarTemporizador()
+async function iniciarGiro() {
+  // ... acá va todo tu código de giro que ya tenés ...
+  // al final, cuando termina, poné:
+  // girando = false;
+  // document.getElementById("btn-girar").disabled = false;
+}
   const ganador = items[ganadorIndex];
   const arco = (2 * Math.PI) / items.length;
   const centroGanador = ganadorIndex * arco + arco / 2;
@@ -240,7 +273,7 @@ async function iniciarGiro() {
   }
   requestAnimationFrame(frame);
 }
-    document.getElementById("btn-girar").addEventListener("click", iniciarGiro);
+    document.getElementById("btn-girar").addEventListener("click", iniciarTemporizador);
 
     // Cargar lo que ya haya en Firebase
     onSnapshot(docRef, (snap) => {
