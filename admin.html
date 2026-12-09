@@ -93,7 +93,7 @@
     const docRef = doc(db, "Sorteo", "Resultado");
 
     // 1. LOGIN
-    const CLAVE_ADMIN = "admin1234";
+    const CLAVE_ADMIN = "tiagoo";
     function verificarAcceso() {
       if (document.getElementById("input-clave").value === CLAVE_ADMIN) {
         sessionStorage.setItem("ruleta_auth", "ok");
