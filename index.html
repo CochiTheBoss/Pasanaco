@@ -40,6 +40,8 @@
         <canvas id="canvas" width="500" height="500"></canvas>
       </div>
       <div id="ganador" class="cartel-resultado">Esperando giro...</div>
+      <div id="ganador" class="cartel-resultado">Esperando giro...</div>
+<div id="temporizador" class="cartel-resultado" style="display:none; border-color:#f59e0b; color:#fbbf24; font-size:2.2rem;">⏳ 01:00</div>
     </div>
     <div class="panel-lista">
       <h3>Jugadores (<span id="contador">0</span>)</h3>
@@ -147,6 +149,29 @@ function animarGiro(destino, ganadorTexto) {
   }
   requestAnimationFrame(frame);
 }
+    
+let intervaloTimer = null;
+
+function iniciarTemporizadorEspectador(inicio, duracionSeg) {
+  clearInterval(intervaloTimer);
+  const el = document.getElementById("temporizador");
+  el.style.display = "block";
+  document.getElementById("ganador").innerText = "⏳ Prepárense...";
+
+  function actualizar() {
+    const pasados = Math.floor((Date.now() - inicio) / 1000);
+    const quedan = Math.max(0, duracionSeg - pasados);
+    const min = String(Math.floor(quedan / 60)).padStart(2, "0");
+    const seg = String(quedan % 60).padStart(2, "0");
+    el.innerText = `⏳ ${min}:${seg}`;
+    if (quedan <= 0) {
+      clearInterval(intervaloTimer);
+      el.innerText = "🎡 ¡GIRANDO!";
+    }
+  }
+  actualizar();
+  intervaloTimer = setInterval(actualizar, 500);
+}
 
 onSnapshot(docRef, (snap) => {
   if (!snap.exists()) return;
@@ -156,6 +181,15 @@ onSnapshot(docRef, (snap) => {
     renderizarLista();
     dibujarRuleta();
   }
+  if (datos.estado === "esperando" && datos.timerInicio) {
+  iniciarTemporizadorEspectador(datos.timerInicio, datos.timerDuracion || 60);
+}
+if (datos.estado === "girando" && datos.giroId && datos.giroId !== ultimoGiroId) {
+  clearInterval(intervaloTimer);
+  document.getElementById("temporizador").style.display = "none";
+  ultimoGiroId = datos.giroId;
+  animarGiro(datos.anguloDestino, datos.Ganador);
+}
   if (datos.estado === "girando" && datos.giroId && datos.giroId !== ultimoGiroId) {
     ultimoGiroId = datos.giroId;
     // Si es el primer giro, igual animar desde donde está
