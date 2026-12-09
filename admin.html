@@ -231,14 +231,16 @@ async function iniciarTemporizador() {
   intervaloTimerAdmin = setInterval(actualizar, 500);
 }
 
-// Tu iniciarGiro de antes, pero sin el "girando = true" del inicio
-// porque ya lo puso iniciarTemporizador()
+// --- AQUÍ ESTABA EL ERROR: TODO ESTO ESTABA FUERA DE LA FUNCIÓN ---
 async function iniciarGiro() {
-  // ... acá va todo tu código de giro que ya tenés ...
-  // al final, cuando termina, poné:
-  // girando = false;
-  // document.getElementById("btn-girar").disabled = false;
-}
+  if (items.length === 0) { girando = false; document.getElementById("btn-girar").disabled = false; return; }
+  document.getElementById("resultado-actual").innerText = "🎡 Girando...";
+
+  // Elegir ganador por peso
+  const totalPeso = items.reduce((s, it) => s + (Number(it.peso) || 0), 0) || 1;
+  let r = Math.random() * totalPeso, ganadorIndex = 0;
+  for (let i = 0; i < items.length; i++) { r -= Number(items[i].peso) || 0; if (r <= 0) { ganadorIndex = i; break; } }
+
   const ganador = items[ganadorIndex];
   const arco = (2 * Math.PI) / items.length;
   const centroGanador = ganadorIndex * arco + arco / 2;
