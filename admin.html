@@ -187,8 +187,8 @@
       document.getElementById("nuevo-texto").value = "";
       renderizarTodo(); sincronizarFirebase();
     }
-    function editarTexto(idx, val) { items[idx].texto = val; dibujarRuleta(); sincronizarFirebase(); }
-    function editarPeso(idx, val) { items[idx].peso = Number(val) || 0; dibujarRuleta(); sincronizarFirebase(); }
+    function editarTexto(idx, val) { items[idx].texto = val; dibujarRuleta(); renderizarTodo(); sincronizarFirebase(); }
+    function editarPeso(idx, val) { items[idx].peso = Number(val) || 0; dibujarRuleta(); renderizarTodo(); sincronizarFirebase(); }
     function eliminarItem(idx) { items.splice(idx, 1); renderizarTodo(); sincronizarFirebase(); }
 
     document.getElementById("btn-add").addEventListener("click", agregarItem);
