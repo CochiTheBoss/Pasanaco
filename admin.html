@@ -194,40 +194,52 @@
     document.getElementById("btn-add").addEventListener("click", agregarItem);
 
     // 4. GIRAR CON PESO
-    async function iniciarGiro() {
-      if (girando || items.length === 0) return;
-      girando = true;
-      document.getElementById("btn-girar").disabled = true;
-      document.getElementById("resultado-actual").innerText = "🎡 Girando...";
-      const totalPeso = items.reduce((s, it) => s + (Number(it.peso) || 0), 0) || 1;
-      let r = Math.random() * totalPeso, ganadorIndex = 0;
-      for (let i = 0; i < items.length; i++) { r -= Number(items[i].peso) || 0; if (r <= 0) { ganadorIndex = i; break; } }
-      const ganador = items[ganadorIndex];
-      const arco = (2 * Math.PI) / items.length;
-      const centroGanador = ganadorIndex * arco + arco / 2;
-      const vueltas = 8 * 2 * Math.PI;
-      const anguloDestino = anguloActual + vueltas + (2 * Math.PI - centroGanador);
-      const giroId = Date.now().toString();
-      ultimoGiroId = giroId;
-      anguloActual = anguloDestino;
-      await sincronizarFirebase({ estado: "girando", giroId, anguloDestino, Ganador: ganador.texto });
-      // Animación local
-      const inicio = anguloActual - vueltas - (2 * Math.PI - centroGanador);
-      const t0 = performance.now(), duracion = 8000;
-      function frame(t) {
-        const p = Math.min((t - t0) / duracion, 1);
-        const ease = 1 - Math.pow(1 - p, 4);
-        anguloActual = inicio + (anguloDestino - inicio) * ease;
-        dibujarRuleta();
-        if (p < 1) requestAnimationFrame(frame);
-        else {
-          document.getElementById("resultado-actual").innerText = `✨ Ganador: ${ganador.texto}`;
-          document.getElementById("btn-girar").disabled = false;
-          girando = false;
-        }
-      }
-      requestAnimationFrame(frame);
+async function iniciarGiro() {
+  if (girando || items.length === 0) return;
+  girando = true;
+  document.getElementById("btn-girar").disabled = true;
+  document.getElementById("resultado-actual").innerText = "🎡 Girando...";
+
+  const totalPeso = items.reduce((s, it) => s + (Number(it.peso) || 0), 0) || 1;
+  let r = Math.random() * totalPeso, ganadorIndex = 0;
+  for (let i = 0; i < items.length; i++) {
+    r -= Number(items[i].peso) || 0;
+    if (r <= 0) { ganadorIndex = i; break; }
+  }
+  const ganador = items[ganadorIndex];
+  const arco = (2 * Math.PI) / items.length;
+  const centroGanador = ganadorIndex * arco + arco / 2;
+
+  // La flecha está a la derecha = ángulo 0
+  // Queremos que el centro del ganador termine justo en 0
+  const vueltas = 8;
+  const anguloActualNorm = ((anguloActual % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  // Cuánto falta para que el centro llegue a 0
+  const falta = ((2 * Math.PI - centroGanador - anguloActualNorm) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  const anguloDestino = anguloActual + vueltas * 2 * Math.PI + falta;
+
+  const giroId = Date.now().toString();
+  ultimoGiroId = giroId;
+  const inicioAnim = anguloActual;
+  anguloActual = anguloDestino;
+
+  await sincronizarFirebase({ estado: "girando", giroId, anguloDestino, Ganador: ganador.texto });
+
+  const t0 = performance.now(), duracion = 8000;
+  function frame(t) {
+    const p = Math.min((t - t0) / duracion, 1);
+    const ease = 1 - Math.pow(1 - p, 4);
+    anguloActual = inicioAnim + (anguloDestino - inicioAnim) * ease;
+    dibujarRuleta();
+    if (p < 1) requestAnimationFrame(frame);
+    else {
+      document.getElementById("resultado-actual").innerText = `✨ Ganador: ${ganador.texto}`;
+      document.getElementById("btn-girar").disabled = false;
+      girando = false;
     }
+  }
+  requestAnimationFrame(frame);
+}
     document.getElementById("btn-girar").addEventListener("click", iniciarGiro);
 
     // Cargar lo que ya haya en Firebase
